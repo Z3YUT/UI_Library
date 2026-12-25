@@ -1,0 +1,569 @@
+local MartenLib = {}
+MartenLib.__index = MartenLib
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local LocalPlayer = Players.LocalPlayer
+local ParentGui = (gethui and gethui()) or LocalPlayer:WaitForChild("PlayerGui")
+if ParentGui:FindFirstChild("MartenLibIslandUI") then
+	ParentGui.MartenLibIslandUI:Destroy()
+end
+local function toTitleCase(str)
+	local s = tostring(str or "")
+	return string.gsub(string.lower(s), "(%a)([%w_']*)", function(first, rest)
+		return string.upper(first) .. rest
+	end)
+end
+local function addCorner(inst, radius)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, radius or 8)
+	c.Parent = inst
+	return c
+end
+local function addStroke(inst, color, thickness, transparency)
+	local s = Instance.new("UIStroke")
+	s.Color = color or Color3.fromRGB(115, 120, 128)
+	s.Thickness = thickness or 1.2
+	s.Transparency = transparency or 0
+	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	s.Parent = inst
+	return s
+end
+local function MakeDraggable(guiObj)
+	local dragging = false
+	local dragStart, startPos
+	guiObj.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = true
+			dragStart = input.Position
+			startPos = guiObj.Position
+			input.Changed:Connect(function()
+				if input.UserInputState == Enum.UserInputState.End then
+					dragging = false
+				end
+			end)
+		end
+	end)
+	UserInputService.InputChanged:Connect(function(input)
+		if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+			local delta = input.Position - dragStart
+			guiObj.Position = UDim2.new(
+				startPos.X.Scale,
+				startPos.X.Offset + delta.X,
+				startPos.Y.Scale,
+				startPos.Y.Offset + delta.Y
+			)
+		end
+	end)
+end
+function MartenLib:Create(opts)
+	opts = opts or {}
+	local menuTitle = toTitleCase(opts.Title or "Menu")
+	local logoText = toTitleCase(opts.LogoText or "R")
+	local logoImage = opts.LogoImage or ""
+	local tabNames = opts.Tabs or { "Home", "Main", "Configs", "Settings", "Options", "Exit" }
+	local ScreenGui = Instance.new("ScreenGui")
+	ScreenGui.Name = "MartenLibIslandUI"
+	ScreenGui.ResetOnSpawn = false
+	ScreenGui.IgnoreGuiInset = true
+	ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	ScreenGui.Parent = ParentGui
+	local DynamicIsland = Instance.new("TextButton")
+	DynamicIsland.Name = "DynamicIsland"
+	DynamicIsland.Size = UDim2.new(0, 146, 0, 44)
+	DynamicIsland.Position = UDim2.new(0.5, -73, 0, 18)
+	DynamicIsland.BackgroundColor3 = Color3.fromRGB(16, 17, 20)
+	DynamicIsland.BorderSizePixel = 0
+	DynamicIsland.Text = ""
+	DynamicIsland.AutoButtonColor = false
+	DynamicIsland.ZIndex = 20
+	DynamicIsland.Parent = ScreenGui
+	addCorner(DynamicIsland, 22)
+	addStroke(DynamicIsland, Color3.fromRGB(100, 105, 112), 1.6, 0)
+	local islandRow = Instance.new("Frame")
+	islandRow.Size = UDim2.new(1, -8, 1, -6)
+	islandRow.Position = UDim2.new(0, 4, 0, 3)
+	islandRow.BackgroundTransparency = 1
+	islandRow.ZIndex = 21
+	islandRow.Parent = DynamicIsland
+	local islandList = Instance.new("UIListLayout", islandRow)
+	islandList.FillDirection = Enum.FillDirection.Horizontal
+	islandList.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	islandList.VerticalAlignment = Enum.VerticalAlignment.Center
+	islandList.Padding = UDim.new(0, 8)
+	if logoImage ~= "" then
+		local img = Instance.new("ImageLabel", islandRow)
+		img.Size = UDim2.new(0, 26, 0, 26)
+		img.BackgroundTransparency = 1
+		img.Image = logoImage
+		img.ScaleType = Enum.ScaleType.Fit
+		img.ZIndex = 22
+	else
+		local txtLogo = Instance.new("TextLabel", islandRow)
+		txtLogo.Size = UDim2.new(0, 24, 0, 26)
+		txtLogo.BackgroundTransparency = 1
+		txtLogo.Text = logoText
+		txtLogo.TextColor3 = Color3.fromRGB(255, 255, 255)
+		txtLogo.Font = Enum.Font.GothamBlack
+		txtLogo.TextSize = 24
+		txtLogo.ZIndex = 22
+	end
+	local islandLabel = Instance.new("TextLabel", islandRow)
+	islandLabel.Size = UDim2.new(0, 62, 0, 26)
+	islandLabel.BackgroundTransparency = 1
+	islandLabel.Text = menuTitle
+	islandLabel.TextColor3 = Color3.fromRGB(245, 245, 245)
+	islandLabel.Font = Enum.Font.GothamBold
+	islandLabel.TextSize = 19
+	islandLabel.TextXAlignment = Enum.TextXAlignment.Left
+	islandLabel.ZIndex = 22
+	MakeDraggable(DynamicIsland)
+	local MainFrame = Instance.new("Frame")
+	MainFrame.Name = "MainFrame"
+	MainFrame.Size = UDim2.new(0, 560, 0, 325)
+	MainFrame.Position = UDim2.new(0.5, -280, 0.5, -145)
+	MainFrame.BackgroundColor3 = Color3.fromRGB(16, 17, 20)
+	MainFrame.BorderSizePixel = 0
+	MainFrame.ClipsDescendants = true
+	MainFrame.Visible = (opts.Visible ~= false)
+	MainFrame.ZIndex = 1
+	MainFrame.Parent = ScreenGui
+	addCorner(MainFrame, 12)
+	addStroke(MainFrame, Color3.fromRGB(115, 120, 128), 2, 0)
+	local innerFrame = Instance.new("Frame", MainFrame)
+	innerFrame.Size = UDim2.new(1, -10, 1, -10)
+	innerFrame.Position = UDim2.new(0, 5, 0, 5)
+	innerFrame.BackgroundTransparency = 1
+	innerFrame.ZIndex = 2
+	addCorner(innerFrame, 9)
+	addStroke(innerFrame, Color3.fromRGB(68, 72, 78), 1, 0)
+	MakeDraggable(MainFrame)
+	DynamicIsland.MouseButton1Click:Connect(function()
+		MainFrame.Visible = not MainFrame.Visible
+		TweenService:Create(DynamicIsland, TweenInfo.new(0.12), {
+			Size = MainFrame.Visible and UDim2.new(0, 146, 0, 44) or UDim2.new(0, 136, 0, 40)
+		}):Play()
+	end)
+	local Sidebar = Instance.new("Frame", MainFrame)
+	Sidebar.Name = "Sidebar"
+	Sidebar.Size = UDim2.new(0, 118, 1, 0)
+	Sidebar.BackgroundColor3 = Color3.fromRGB(18, 19, 23)
+	Sidebar.BorderSizePixel = 0
+	Sidebar.ZIndex = 3
+	local divider = Instance.new("Frame", MainFrame)
+	divider.Size = UDim2.new(0, 1, 1, -16)
+	divider.Position = UDim2.new(0, 118, 0, 8)
+	divider.BackgroundColor3 = Color3.fromRGB(65, 68, 74)
+	divider.BorderSizePixel = 0
+	divider.ZIndex = 4
+	local logoArea = Instance.new("Frame", Sidebar)
+	logoArea.Size = UDim2.new(1, 0, 0, 74)
+	logoArea.BackgroundTransparency = 1
+	logoArea.ZIndex = 4
+	if logoImage ~= "" then
+		local sImg = Instance.new("ImageLabel", logoArea)
+		sImg.Size = UDim2.new(0, 48, 0, 48)
+		sImg.Position = UDim2.new(0.5, -24, 0.5, -24)
+		sImg.BackgroundTransparency = 1
+		sImg.Image = logoImage
+		sImg.ScaleType = Enum.ScaleType.Fit
+		sImg.ZIndex = 5
+	else
+		local sTxt = Instance.new("TextLabel", logoArea)
+		sTxt.Size = UDim2.new(1, 0, 1, 0)
+		sTxt.BackgroundTransparency = 1
+		sTxt.Text = logoText
+		sTxt.TextColor3 = Color3.fromRGB(255, 255, 255)
+		sTxt.Font = Enum.Font.GothamBlack
+		sTxt.TextSize = 46
+		sTxt.ZIndex = 5
+	end
+	local TabHolder = Instance.new("ScrollingFrame", Sidebar)
+	TabHolder.Name = "TabHolder"
+	TabHolder.Size = UDim2.new(1, -16, 1, -82)
+	TabHolder.Position = UDim2.new(0, 8, 0, 74)
+	TabHolder.BackgroundTransparency = 1
+	TabHolder.BorderSizePixel = 0
+	TabHolder.ScrollBarThickness = 0
+	TabHolder.CanvasSize = UDim2.new(0, 0, 0, 0)
+	TabHolder.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	TabHolder.ZIndex = 4
+	local tabLayout = Instance.new("UIListLayout", TabHolder)
+	tabLayout.Padding = UDim.new(0, 8)
+	tabLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	tabLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	local FeaturesPanel = Instance.new("Frame", MainFrame)
+	FeaturesPanel.Name = "FeaturesPanel"
+	FeaturesPanel.Size = UDim2.new(1, -134, 1, -24)
+	FeaturesPanel.Position = UDim2.new(0, 126, 0, 12)
+	FeaturesPanel.BackgroundColor3 = Color3.fromRGB(13, 14, 16)
+	FeaturesPanel.BorderSizePixel = 0
+	FeaturesPanel.ZIndex = 3
+	addCorner(FeaturesPanel, 8)
+	addStroke(FeaturesPanel, Color3.fromRGB(75, 79, 86), 1.2, 0)
+	local TopBar = Instance.new("Frame", FeaturesPanel)
+	TopBar.Size = UDim2.new(1, 0, 0, 38)
+	TopBar.BackgroundColor3 = Color3.fromRGB(22, 24, 28)
+	TopBar.BorderSizePixel = 0
+	TopBar.ZIndex = 4
+	addCorner(TopBar, 8)
+	local FeaturesTitle = Instance.new("TextLabel", TopBar)
+	FeaturesTitle.Size = UDim2.new(1, -28, 1, 0)
+	FeaturesTitle.Position = UDim2.new(0, 16, 0, 0)
+	FeaturesTitle.BackgroundTransparency = 1
+	FeaturesTitle.Text = toTitleCase("Features")
+	FeaturesTitle.TextColor3 = Color3.fromRGB(235, 238, 242)
+	FeaturesTitle.Font = Enum.Font.GothamBold
+	FeaturesTitle.TextSize = 15
+	FeaturesTitle.TextXAlignment = Enum.TextXAlignment.Left
+	FeaturesTitle.ZIndex = 5
+	local PagesContainer = Instance.new("Frame", FeaturesPanel)
+	PagesContainer.Size = UDim2.new(1, -16, 1, -48)
+	PagesContainer.Position = UDim2.new(0, 8, 0, 42)
+	PagesContainer.BackgroundTransparency = 1
+	PagesContainer.ZIndex = 4
+	local Pages = {}
+	local PagesByName = {}
+	local Buttons = {}
+	local function SelectTab(idx)
+		for i, item in ipairs(Buttons) do
+			local active = (i == idx)
+			Pages[i].Visible = active
+			if active then
+				item.Btn.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+				item.Grad.Enabled = true
+				item.Grad.Rotation = -45
+				item.Grad.Color = ColorSequence.new({
+					ColorSequenceKeypoint.new(0, Color3.fromRGB(58, 118, 200)),
+					ColorSequenceKeypoint.new(0.65, Color3.fromRGB(115, 168, 230)),
+					ColorSequenceKeypoint.new(1, Color3.fromRGB(245, 250, 255))
+				})
+				item.Stroke.Color = Color3.fromRGB(215, 230, 248)
+				item.Btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+				FeaturesTitle.Text = toTitleCase(item.Btn.Text)
+			else
+				item.Grad.Enabled = false
+				item.Btn.BackgroundColor3 = Color3.fromRGB(48, 50, 55)
+				item.Stroke.Color = Color3.fromRGB(92, 96, 102)
+				item.Btn.TextColor3 = Color3.fromRGB(190, 195, 202)
+			end
+		end
+	end
+	local function resolvePage(tabName)
+		if typeof(tabName) == "number" then
+			return Pages[tabName] or Pages[1]
+		elseif typeof(tabName) == "string" then
+			return PagesByName[string.lower(toTitleCase(tabName))] or PagesByName[string.lower(tabName)] or Pages[1]
+		end
+		return Pages[1]
+	end
+	local windowObj = {
+		ScreenGui = ScreenGui,
+		DynamicIsland = DynamicIsland,
+		MainFrame = MainFrame,
+		FeaturesPanel = FeaturesPanel,
+		FeaturesTitle = FeaturesTitle,
+		Pages = Pages,
+		SelectTab = SelectTab,
+		Destroy = function()
+			ScreenGui:Destroy()
+		end
+	}
+	function windowObj:AddTab(name)
+		local cleanName = toTitleCase(name or "Tab")
+		local index = #Buttons + 1
+		local btn = Instance.new("TextButton", TabHolder)
+		btn.Name = "TabBtn_" .. tostring(index)
+		btn.Size = UDim2.new(1, -4, 0, 28)
+		btn.BackgroundColor3 = Color3.fromRGB(48, 50, 55)
+		btn.BorderSizePixel = 0
+		btn.Text = cleanName
+		btn.TextColor3 = Color3.fromRGB(190, 195, 202)
+		btn.Font = Enum.Font.GothamMedium
+		btn.TextSize = 13
+		btn.AutoButtonColor = false
+		btn.LayoutOrder = index
+		btn.ZIndex = 5
+		addCorner(btn, 14)
+		local stroke = addStroke(btn, Color3.fromRGB(92, 96, 102), 1.2, 0)
+		local grad = Instance.new("UIGradient", btn)
+		grad.Enabled = false
+		local page = Instance.new("ScrollingFrame", PagesContainer)
+		page.Name = "Page_" .. tostring(index)
+		page.Size = UDim2.new(1, 0, 1, 0)
+		page.BackgroundTransparency = 1
+		page.BorderSizePixel = 0
+		page.ScrollBarThickness = 4
+		page.ScrollBarImageColor3 = Color3.fromRGB(100, 105, 112)
+		page.CanvasSize = UDim2.new(0, 0, 0, 0)
+		page.AutomaticCanvasSize = Enum.AutomaticSize.Y
+		page.Visible = false
+		page.ZIndex = 5
+		local pLayout = Instance.new("UIListLayout", page)
+		pLayout.Padding = UDim.new(0, 8)
+		pLayout.SortOrder = Enum.SortOrder.LayoutOrder
+		table.insert(Buttons, { Btn = btn, Stroke = stroke, Grad = grad })
+		table.insert(Pages, page)
+		PagesByName[string.lower(cleanName)] = page
+		btn.MouseButton1Click:Connect(function()
+			SelectTab(index)
+		end)
+		if index == 1 then
+			SelectTab(1)
+		end
+		return page
+	end
+	for _, name in ipairs(tabNames) do
+		windowObj:AddTab(name)
+	end
+	function windowObj:AddButton(text, tabName, callback)
+		if typeof(tabName) == "function" then
+			callback = tabName
+			tabName = nil
+		end
+		local targetPage = resolvePage(tabName)
+		if not targetPage then
+			return nil
+		end
+		local button = Instance.new("TextButton")
+		button.Name = "MartenButton"
+		button.Size = UDim2.new(1, -8, 0, 36)
+		button.BackgroundColor3 = Color3.fromRGB(28, 30, 35)
+		button.BorderSizePixel = 0
+		button.Text = "  " .. toTitleCase(text or "Button")
+		button.TextColor3 = Color3.fromRGB(238, 241, 246)
+		button.TextXAlignment = Enum.TextXAlignment.Left
+		button.Font = Enum.Font.GothamMedium
+		button.TextSize = 13
+		button.AutoButtonColor = false
+		button.ZIndex = 6
+		button.Parent = targetPage
+		addCorner(button, 8)
+		local btnStroke = addStroke(button, Color3.fromRGB(92, 96, 104), 1.1, 0)
+		button.MouseEnter:Connect(function()
+			TweenService:Create(button, TweenInfo.new(0.12), {
+				BackgroundColor3 = Color3.fromRGB(38, 41, 48)
+			}):Play()
+			TweenService:Create(btnStroke, TweenInfo.new(0.12), {
+				Color = Color3.fromRGB(135, 142, 152)
+			}):Play()
+		end)
+		button.MouseLeave:Connect(function()
+			TweenService:Create(button, TweenInfo.new(0.12), {
+				BackgroundColor3 = Color3.fromRGB(28, 30, 35)
+			}):Play()
+			TweenService:Create(btnStroke, TweenInfo.new(0.12), {
+				Color = Color3.fromRGB(92, 96, 104)
+			}):Play()
+		end)
+		button.MouseButton1Click:Connect(function()
+			TweenService:Create(button, TweenInfo.new(0.08), {
+				BackgroundColor3 = Color3.fromRGB(54, 58, 66)
+			}):Play()
+			task.delay(0.08, function()
+				if button and button.Parent then
+					TweenService:Create(button, TweenInfo.new(0.12), {
+						BackgroundColor3 = Color3.fromRGB(38, 41, 48)
+					}):Play()
+				end
+			end)
+			if typeof(callback) == "function" then
+				pcall(callback)
+			end
+		end)
+		return button
+	end
+	function windowObj:AddToggle(text, tabName, defaultState, callback)
+		if typeof(tabName) == "boolean" or typeof(tabName) == "function" then
+			callback = defaultState
+			defaultState = tabName
+			tabName = nil
+		end
+		if typeof(defaultState) == "function" then
+			callback = defaultState
+			defaultState = false
+		end
+		local targetPage = resolvePage(tabName)
+		if not targetPage then
+			return nil
+		end
+		local state = (defaultState == true)
+		local row = Instance.new("Frame")
+		row.Name = "MartenToggle"
+		row.Size = UDim2.new(1, -8, 0, 36)
+		row.BackgroundColor3 = Color3.fromRGB(28, 30, 35)
+		row.BorderSizePixel = 0
+		row.ZIndex = 6
+		row.Parent = targetPage
+		addCorner(row, 8)
+		addStroke(row, Color3.fromRGB(92, 96, 104), 1.1, 0)
+		local label = Instance.new("TextLabel")
+		label.Size = UDim2.new(1, -68, 1, 0)
+		label.Position = UDim2.new(0, 12, 0, 0)
+		label.BackgroundTransparency = 1
+		label.Text = toTitleCase(text or "Toggle")
+		label.TextColor3 = Color3.fromRGB(238, 241, 246)
+		label.TextXAlignment = Enum.TextXAlignment.Left
+		label.Font = Enum.Font.GothamMedium
+		label.TextSize = 13
+		label.ZIndex = 7
+		label.Parent = row
+		local pill = Instance.new("TextButton")
+		pill.Size = UDim2.new(0, 44, 0, 22)
+		pill.Position = UDim2.new(1, -52, 0.5, -11)
+		pill.BackgroundColor3 = state and Color3.fromRGB(115, 168, 230) or Color3.fromRGB(48, 50, 55)
+		pill.BorderSizePixel = 0
+		pill.Text = ""
+		pill.AutoButtonColor = false
+		pill.ZIndex = 7
+		pill.Parent = row
+		addCorner(pill, 11)
+		addStroke(pill, state and Color3.fromRGB(215, 230, 248) or Color3.fromRGB(92, 96, 102), 1.1, 0)
+		local knob = Instance.new("Frame")
+		knob.Size = UDim2.new(0, 16, 0, 16)
+		knob.Position = state and UDim2.new(1, -19, 0.5, -8) or UDim2.new(0, 3, 0.5, -8)
+		knob.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+		knob.BorderSizePixel = 0
+		knob.ZIndex = 8
+		knob.Parent = pill
+		addCorner(knob, 8)
+		local toggleApi = {}
+		function toggleApi:Set(val)
+			state = (val == true)
+			TweenService:Create(pill, TweenInfo.new(0.14), {
+				BackgroundColor3 = state and Color3.fromRGB(115, 168, 230) or Color3.fromRGB(48, 50, 55)
+			}):Play()
+			TweenService:Create(knob, TweenInfo.new(0.14), {
+				Position = state and UDim2.new(1, -19, 0.5, -8) or UDim2.new(0, 3, 0.5, -8)
+			}):Play()
+		end
+		function toggleApi:Get()
+			return state
+		end
+		pill.MouseButton1Click:Connect(function()
+			toggleApi:Set(not state)
+			if typeof(callback) == "function" then
+				pcall(callback, state)
+			end
+		end)
+		return toggleApi
+	end
+	function windowObj:AddImageLabel(text, tabName, imageId)
+		if typeof(tabName) == "string" and string.sub(tabName, 1, 13) == "rbxassetid://" then
+			imageId = tabName
+			tabName = nil
+		end
+		local targetPage = resolvePage(tabName)
+		if not targetPage then
+			return nil
+		end
+		local row = Instance.new("Frame")
+		row.Name = "MartenImageLabel"
+		row.Size = UDim2.new(1, -8, 0, 44)
+		row.BackgroundColor3 = Color3.fromRGB(28, 30, 35)
+		row.BorderSizePixel = 0
+		row.ZIndex = 6
+		row.Parent = targetPage
+		addCorner(row, 8)
+		addStroke(row, Color3.fromRGB(92, 96, 104), 1.1, 0)
+		local img = Instance.new("ImageLabel")
+		img.Size = UDim2.new(0, 30, 0, 30)
+		img.Position = UDim2.new(0, 10, 0.5, -15)
+		img.BackgroundTransparency = 1
+		img.Image = imageId or ""
+		img.ScaleType = Enum.ScaleType.Fit
+		img.ZIndex = 7
+		img.Parent = row
+		local label = Instance.new("TextLabel")
+		label.Size = UDim2.new(1, -52, 1, 0)
+		label.Position = UDim2.new(0, 48, 0, 0)
+		label.BackgroundTransparency = 1
+		label.Text = toTitleCase(text or "Image Label")
+		label.TextColor3 = Color3.fromRGB(238, 241, 246)
+		label.TextXAlignment = Enum.TextXAlignment.Left
+		label.Font = Enum.Font.GothamMedium
+		label.TextSize = 13
+		label.ZIndex = 7
+		label.Parent = row
+		return { Row = row, Image = img, Label = label }
+	end
+	function windowObj:AddImageButton(text, tabName, imageId, callback)
+		if typeof(imageId) == "function" then
+			callback = imageId
+			imageId = ""
+		end
+		if typeof(tabName) == "function" then
+			callback = tabName
+			tabName = nil
+			imageId = ""
+		end
+		local targetPage = resolvePage(tabName)
+		if not targetPage then
+			return nil
+		end
+		local button = Instance.new("TextButton")
+		button.Name = "MartenImageButton"
+		button.Size = UDim2.new(1, -8, 0, 44)
+		button.BackgroundColor3 = Color3.fromRGB(28, 30, 35)
+		button.BorderSizePixel = 0
+		button.Text = ""
+		button.AutoButtonColor = false
+		button.ZIndex = 6
+		button.Parent = targetPage
+		addCorner(button, 8)
+		local btnStroke = addStroke(button, Color3.fromRGB(92, 96, 104), 1.1, 0)
+		local img = Instance.new("ImageLabel")
+		img.Size = UDim2.new(0, 30, 0, 30)
+		img.Position = UDim2.new(0, 10, 0.5, -15)
+		img.BackgroundTransparency = 1
+		img.Image = imageId or ""
+		img.ScaleType = Enum.ScaleType.Fit
+		img.ZIndex = 7
+		img.Parent = button
+		local label = Instance.new("TextLabel")
+		label.Size = UDim2.new(1, -52, 1, 0)
+		label.Position = UDim2.new(0, 48, 0, 0)
+		label.BackgroundTransparency = 1
+		label.Text = toTitleCase(text or "Image Button")
+		label.TextColor3 = Color3.fromRGB(238, 241, 246)
+		label.TextXAlignment = Enum.TextXAlignment.Left
+		label.Font = Enum.Font.GothamMedium
+		label.TextSize = 13
+		label.ZIndex = 7
+		label.Parent = button
+		button.MouseEnter:Connect(function()
+			TweenService:Create(button, TweenInfo.new(0.12), {
+				BackgroundColor3 = Color3.fromRGB(38, 41, 48)
+			}):Play()
+			TweenService:Create(btnStroke, TweenInfo.new(0.12), {
+				Color = Color3.fromRGB(135, 142, 152)
+			}):Play()
+		end)
+		button.MouseLeave:Connect(function()
+			TweenService:Create(button, TweenInfo.new(0.12), {
+				BackgroundColor3 = Color3.fromRGB(28, 30, 35)
+			}):Play()
+			TweenService:Create(btnStroke, TweenInfo.new(0.12), {
+				Color = Color3.fromRGB(92, 96, 104)
+			}):Play()
+		end)
+		button.MouseButton1Click:Connect(function()
+			TweenService:Create(button, TweenInfo.new(0.08), {
+				BackgroundColor3 = Color3.fromRGB(54, 58, 66)
+			}):Play()
+			task.delay(0.08, function()
+				if button and button.Parent then
+					TweenService:Create(button, TweenInfo.new(0.12), {
+						BackgroundColor3 = Color3.fromRGB(38, 41, 48)
+					}):Play()
+				end
+			end)
+			if typeof(callback) == "function" then
+				pcall(callback)
+			end
+		end)
+		return button
+	end
+	return windowObj
+end
+return MartenLib
