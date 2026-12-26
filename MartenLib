@@ -270,6 +270,26 @@ function MartenLib:Create(opts)
 			ScreenGui:Destroy()
 		end
 	}
+	function windowObj:ClearTab(tabName)
+		local targetPage = resolvePage(tabName)
+		if not targetPage then
+			return
+		end
+		for _, child in ipairs(targetPage:GetChildren()) do
+			if not child:IsA("UIListLayout") then
+				child:Destroy()
+			end
+		end
+	end
+	function windowObj:ClearAllTabs()
+		for _, page in ipairs(Pages) do
+			for _, child in ipairs(page:GetChildren()) do
+				if not child:IsA("UIListLayout") then
+					child:Destroy()
+				end
+			end
+		end
+	end
 	function windowObj:AddTab(name)
 		local cleanName = toTitleCase(name or "Tab")
 		local index = #Buttons + 1
