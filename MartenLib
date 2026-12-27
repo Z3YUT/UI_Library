@@ -1,4 +1,3 @@
---!native
 local MartenLib = {}
 MartenLib.__index = MartenLib
 
@@ -24,7 +23,7 @@ end
 
 local function addCorner(inst, radius)
 	local c = Instance.new("UICorner")
-	c.CornerRadius = UDim.new(0, radius or 8)
+	c.CornerRadius = UDim.new(0, radius or 12)
 	c.Parent = inst
 	return c
 end
@@ -49,15 +48,17 @@ local function addPadding(inst, top, bottom, left, right)
 	return p
 end
 
-local function MakeDraggable(guiObj)
+-- Menggeser targetObj (misalnya MainFrame) meskipun di-drag dari handleObj (misalnya TopHeader)
+local function MakeDraggable(handleObj, targetObj)
+	targetObj = targetObj or handleObj
 	local dragging = false
 	local dragStart, startPos
 
-	guiObj.InputBegan:Connect(function(input)
+	handleObj.InputBegan:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 			dragging = true
 			dragStart = input.Position
-			startPos = guiObj.Position
+			startPos = targetObj.Position
 			input.Changed:Connect(function()
 				if input.UserInputState == Enum.UserInputState.End then
 					dragging = false
@@ -69,7 +70,7 @@ local function MakeDraggable(guiObj)
 	UserInputService.InputChanged:Connect(function(input)
 		if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
 			local delta = input.Position - dragStart
-			guiObj.Position = UDim2.new(
+			targetObj.Position = UDim2.new(
 				startPos.X.Scale,
 				startPos.X.Offset + delta.X,
 				startPos.Y.Scale,
@@ -81,30 +82,30 @@ end
 
 local function bindHoverAndClick(button, btnStroke, callback)
 	button.MouseEnter:Connect(function()
-		TweenService:Create(button, TweenInfo.new(0.12), {
+		TweenService:Create(button, TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
 			BackgroundColor3 = Color3.fromRGB(36, 38, 43)
 		}):Play()
-		TweenService:Create(btnStroke, TweenInfo.new(0.12), {
+		TweenService:Create(btnStroke, TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
 			Color = Color3.fromRGB(95, 100, 110)
 		}):Play()
 	end)
 
 	button.MouseLeave:Connect(function()
-		TweenService:Create(button, TweenInfo.new(0.12), {
+		TweenService:Create(button, TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
 			BackgroundColor3 = Color3.fromRGB(26, 28, 32)
 		}):Play()
-		TweenService:Create(btnStroke, TweenInfo.new(0.12), {
+		TweenService:Create(btnStroke, TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
 			Color = Color3.fromRGB(48, 50, 56)
 		}):Play()
 	end)
 
 	button.MouseButton1Click:Connect(function()
-		TweenService:Create(button, TweenInfo.new(0.08), {
+		TweenService:Create(button, TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
 			BackgroundColor3 = Color3.fromRGB(48, 51, 58)
 		}):Play()
 		task.delay(0.08, function()
 			if button and button.Parent then
-				TweenService:Create(button, TweenInfo.new(0.12), {
+				TweenService:Create(button, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
 					BackgroundColor3 = Color3.fromRGB(36, 38, 43)
 				}):Play()
 			end
@@ -122,6 +123,11 @@ function MartenLib:Create(opts)
 	local logoImage = (opts.LogoImage and opts.LogoImage ~= "") and opts.LogoImage or DEFAULT_LOGO
 	local tabNames = opts.Tabs or { "Main", "Visual", "Configs", "Settings", "Misc" }
 
+	local MAIN_SIZE = UDim2.new(0, 560, 0, 336)
+	local MAIN_POS = UDim2.new(0.5, -280, 0.5, -150)
+	local ISLAND_SIZE = UDim2.new(0, 152, 0, 40)
+	local ISLAND_POS = UDim2.new(0.5, -76, 0, 14)
+
 	local ScreenGui = Instance.new("ScreenGui")
 	ScreenGui.Name = "MartenLibIslandUI"
 	ScreenGui.ResetOnSpawn = false
@@ -129,19 +135,20 @@ function MartenLib:Create(opts)
 	ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	ScreenGui.Parent = ParentGui
 
-	-- Dynamic Island tetap menyimpan logo
+	-- Dynamic Island (tetap punya logo, membesar/menghilang saat dibuka)
 	local DynamicIsland = Instance.new("TextButton")
 	DynamicIsland.Name = "DynamicIsland"
-	DynamicIsland.Size = UDim2.new(0, 152, 0, 40)
-	DynamicIsland.Position = UDim2.new(0.5, -76, 0, 14)
+	DynamicIsland.Size = ISLAND_SIZE
+	DynamicIsland.Position = ISLAND_POS
 	DynamicIsland.BackgroundColor3 = Color3.fromRGB(18, 19, 22)
 	DynamicIsland.BorderSizePixel = 0
 	DynamicIsland.Text = ""
 	DynamicIsland.AutoButtonColor = false
+	DynamicIsland.ClipsDescendants = true
 	DynamicIsland.ZIndex = 20
 	DynamicIsland.Parent = ScreenGui
-	addCorner(DynamicIsland, 12)
-	addStroke(DynamicIsland, Color3.fromRGB(68, 71, 78), 1.2, 0)
+	addCorner(DynamicIsland, 16)
+	local islandStroke = addStroke(DynamicIsland, Color3.fromRGB(68, 71, 78), 1.2, 0)
 
 	local islandRow = Instance.new("Frame")
 	islandRow.Size = UDim2.new(1, -12, 1, -6)
@@ -174,32 +181,32 @@ function MartenLib:Create(opts)
 	islandLabel.TextTruncate = Enum.TextTruncate.AtEnd
 	islandLabel.ZIndex = 22
 
-	MakeDraggable(DynamicIsland)
+	MakeDraggable(DynamicIsland, DynamicIsland)
 
-	-- Frame utama bergaya panel gelap terstruktur seperti contoh gambar
+	-- Frame Utama (Squircle corner)
 	local MainFrame = Instance.new("Frame")
 	MainFrame.Name = "MainFrame"
-	MainFrame.Size = UDim2.new(0, 580, 0, 340)
-	MainFrame.Position = UDim2.new(0.5, -290, 0.5, -150)
+	MainFrame.Size = MAIN_SIZE
+	MainFrame.Position = MAIN_POS
 	MainFrame.BackgroundColor3 = Color3.fromRGB(16, 17, 20)
 	MainFrame.BorderSizePixel = 0
 	MainFrame.ClipsDescendants = true
 	MainFrame.Visible = (opts.Visible ~= false)
 	MainFrame.ZIndex = 1
 	MainFrame.Parent = ScreenGui
-	addCorner(MainFrame, 10)
-	addStroke(MainFrame, Color3.fromRGB(54, 57, 64), 1.2, 0)
+	addCorner(MainFrame, 22)
+	addStroke(MainFrame, Color3.fromRGB(58, 62, 70), 1.3, 0)
 
-	-- Top Header Bar (Judul + By None abu-abu kecil + tombol - / X)
+	-- Top Header Bar (drag menggerakkan MainFrame penuh)
 	local TopHeader = Instance.new("Frame")
 	TopHeader.Name = "TopHeader"
-	TopHeader.Size = UDim2.new(1, 0, 0, 36)
+	TopHeader.Size = UDim2.new(1, 0, 0, 38)
 	TopHeader.Position = UDim2.new(0, 0, 0, 0)
 	TopHeader.BackgroundColor3 = Color3.fromRGB(20, 21, 25)
 	TopHeader.BorderSizePixel = 0
 	TopHeader.ZIndex = 4
 	TopHeader.Parent = MainFrame
-	MakeDraggable(TopHeader)
+	MakeDraggable(TopHeader, MainFrame)
 
 	local headerLine = Instance.new("Frame")
 	headerLine.Size = UDim2.new(1, 0, 0, 1)
@@ -209,9 +216,10 @@ function MartenLib:Create(opts)
 	headerLine.ZIndex = 5
 	headerLine.Parent = TopHeader
 
+	-- Title utama di kiri, Author abu-abu kecil di kanannya
 	local titleHolder = Instance.new("Frame")
 	titleHolder.Size = UDim2.new(1, -80, 1, 0)
-	titleHolder.Position = UDim2.new(0, 14, 0, 0)
+	titleHolder.Position = UDim2.new(0, 16, 0, 0)
 	titleHolder.BackgroundTransparency = 1
 	titleHolder.ZIndex = 5
 	titleHolder.Parent = TopHeader
@@ -219,10 +227,12 @@ function MartenLib:Create(opts)
 	local titleLayout = Instance.new("UIListLayout", titleHolder)
 	titleLayout.FillDirection = Enum.FillDirection.Horizontal
 	titleLayout.VerticalAlignment = Enum.VerticalAlignment.Center
-	titleLayout.Padding = UDim.new(0, 6)
+	titleLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	titleLayout.Padding = UDim.new(0, 7)
 
 	local TitleLabel = Instance.new("TextLabel")
 	TitleLabel.Name = "TitleLabel"
+	TitleLabel.LayoutOrder = 1
 	TitleLabel.AutomaticSize = Enum.AutomaticSize.X
 	TitleLabel.Size = UDim2.new(0, 0, 1, 0)
 	TitleLabel.BackgroundTransparency = 1
@@ -236,6 +246,7 @@ function MartenLib:Create(opts)
 
 	local AuthorLabel = Instance.new("TextLabel")
 	AuthorLabel.Name = "AuthorLabel"
+	AuthorLabel.LayoutOrder = 2
 	AuthorLabel.AutomaticSize = Enum.AutomaticSize.X
 	AuthorLabel.Size = UDim2.new(0, 0, 1, 0)
 	AuthorLabel.BackgroundTransparency = 1
@@ -271,23 +282,104 @@ function MartenLib:Create(opts)
 	closeBtn.ZIndex = 6
 	closeBtn.Parent = TopHeader
 
-	DynamicIsland.MouseButton1Click:Connect(function()
-		MainFrame.Visible = not MainFrame.Visible
-	end)
+	local isTransitioning = false
 
-	minBtn.MouseButton1Click:Connect(function()
-		MainFrame.Visible = false
-	end)
+	local function openFromIsland()
+		if isTransitioning or MainFrame.Visible then
+			return
+		end
+		isTransitioning = true
 
+		local startPos = DynamicIsland.Position
+		local startSize = DynamicIsland.Size
+
+		MainFrame.Position = startPos
+		MainFrame.Size = startSize
+		MainFrame.BackgroundTransparency = 0.25
+		MainFrame.Visible = true
+
+		local expandTween = TweenService:Create(DynamicIsland, TweenInfo.new(0.22, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
+			Size = MAIN_SIZE,
+			Position = MAIN_POS,
+			BackgroundTransparency = 1
+		})
+		islandRow.Visible = false
+		islandStroke.Enabled = false
+		expandTween:Play()
+
+		local frameTween = TweenService:Create(MainFrame, TweenInfo.new(0.26, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
+			Size = MAIN_SIZE,
+			Position = MAIN_POS,
+			BackgroundTransparency = 0
+		})
+		frameTween:Play()
+
+		expandTween.Completed:Connect(function()
+			DynamicIsland.Visible = false
+			DynamicIsland.Size = ISLAND_SIZE
+			DynamicIsland.Position = ISLAND_POS
+			DynamicIsland.BackgroundTransparency = 0
+			islandRow.Visible = true
+			islandStroke.Enabled = true
+			isTransitioning = false
+		end)
+	end
+
+	local function closeToIsland()
+		if isTransitioning or not MainFrame.Visible then
+			return
+		end
+		isTransitioning = true
+
+		DynamicIsland.Size = MainFrame.Size
+		DynamicIsland.Position = MainFrame.Position
+		DynamicIsland.BackgroundTransparency = 0.35
+		islandRow.Visible = false
+		islandStroke.Enabled = false
+		DynamicIsland.Visible = true
+
+		local hideMain = TweenService:Create(MainFrame, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+			Size = ISLAND_SIZE,
+			Position = ISLAND_POS,
+			BackgroundTransparency = 1
+		})
+		hideMain:Play()
+
+		local shrinkIsland = TweenService:Create(DynamicIsland, TweenInfo.new(0.22, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
+			Size = ISLAND_SIZE,
+			Position = ISLAND_POS,
+			BackgroundTransparency = 0
+		})
+		shrinkIsland:Play()
+
+		hideMain.Completed:Connect(function()
+			MainFrame.Visible = false
+			MainFrame.Size = MAIN_SIZE
+			MainFrame.Position = MAIN_POS
+			MainFrame.BackgroundTransparency = 0
+			islandRow.Visible = true
+			islandStroke.Enabled = true
+			isTransitioning = false
+		end)
+	end
+
+	if MainFrame.Visible then
+		DynamicIsland.Visible = false
+	end
+
+	DynamicIsland.MouseButton1Click:Connect(openFromIsland)
+	minBtn.MouseButton1Click:Connect(closeToIsland)
 	closeBtn.MouseButton1Click:Connect(function()
 		ScreenGui:Destroy()
 	end)
 
-	-- Sidebar polos (tanpa logo M dan tanpa ikon gambar pada daftar tab)
+	-- Sidebar lebih ramping (122px) tanpa logo M dan tanpa ikon gambar di tab
+	local SIDEBAR_WIDTH = 122
+
 	local Sidebar = Instance.new("Frame")
 	Sidebar.Name = "Sidebar"
-	Sidebar.Size = UDim2.new(0, 146, 1, -36)
-	Sidebar.Position = UDim2.new(0, 0, 0, 36)
+	Sidebar.Size = UDim2.new(0, SIDEBAR_WIDTH, 1, -38)
+	Sidebar.Position = UDim2.new(0, 0, 0, 38)
 	Sidebar.BackgroundColor3 = Color3.fromRGB(18, 19, 23)
 	Sidebar.BorderSizePixel = 0
 	Sidebar.ClipsDescendants = true
@@ -295,8 +387,8 @@ function MartenLib:Create(opts)
 	Sidebar.Parent = MainFrame
 
 	local sideDivider = Instance.new("Frame")
-	sideDivider.Size = UDim2.new(0, 1, 1, -36)
-	sideDivider.Position = UDim2.new(0, 146, 0, 36)
+	sideDivider.Size = UDim2.new(0, 1, 1, -38)
+	sideDivider.Position = UDim2.new(0, SIDEBAR_WIDTH, 0, 38)
 	sideDivider.BackgroundColor3 = Color3.fromRGB(42, 45, 51)
 	sideDivider.BorderSizePixel = 0
 	sideDivider.ZIndex = 4
@@ -315,18 +407,18 @@ function MartenLib:Create(opts)
 	TabHolder.ClipsDescendants = true
 	TabHolder.ZIndex = 4
 	TabHolder.Parent = Sidebar
-	addPadding(TabHolder, 8, 8, 8, 8)
+	addPadding(TabHolder, 8, 8, 6, 6)
 
 	local tabLayout = Instance.new("UIListLayout", TabHolder)
-	tabLayout.Padding = UDim.new(0, 5)
+	tabLayout.Padding = UDim.new(0, 6)
 	tabLayout.SortOrder = Enum.SortOrder.LayoutOrder
 	tabLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 
 	-- Panel Konten Kanan
 	local FeaturesPanel = Instance.new("Frame")
 	FeaturesPanel.Name = "FeaturesPanel"
-	FeaturesPanel.Size = UDim2.new(1, -147, 1, -36)
-	FeaturesPanel.Position = UDim2.new(0, 147, 0, 36)
+	FeaturesPanel.Size = UDim2.new(1, -(SIDEBAR_WIDTH + 1), 1, -38)
+	FeaturesPanel.Position = UDim2.new(0, SIDEBAR_WIDTH + 1, 0, 38)
 	FeaturesPanel.BackgroundColor3 = Color3.fromRGB(15, 16, 19)
 	FeaturesPanel.BorderSizePixel = 0
 	FeaturesPanel.ClipsDescendants = true
@@ -364,16 +456,30 @@ function MartenLib:Create(opts)
 		for i, item in ipairs(Buttons) do
 			local active = (i == idx)
 			Pages[i].Visible = active
-			item.Indicator.Visible = active
+
 			if active then
-				item.Btn.BackgroundColor3 = Color3.fromRGB(32, 34, 40)
-				item.Stroke.Color = Color3.fromRGB(78, 84, 96)
+				item.Indicator.Visible = true
+				item.Indicator.Size = UDim2.new(0, 3, 0, 6)
+				TweenService:Create(item.Indicator, TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+					Size = UDim2.new(0, 3, 0, 16)
+				}):Play()
+				TweenService:Create(item.Btn, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+					BackgroundColor3 = Color3.fromRGB(34, 37, 44)
+				}):Play()
+				TweenService:Create(item.Stroke, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+					Color = Color3.fromRGB(82, 90, 104)
+				}):Play()
 				item.Lbl.TextColor3 = Color3.fromRGB(242, 245, 250)
 				item.Lbl.Font = Enum.Font.GothamBold
 				FeaturesTitle.Text = item.Name
 			else
-				item.Btn.BackgroundColor3 = Color3.fromRGB(22, 24, 28)
-				item.Stroke.Color = Color3.fromRGB(38, 40, 46)
+				item.Indicator.Visible = false
+				TweenService:Create(item.Btn, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+					BackgroundColor3 = Color3.fromRGB(22, 24, 28)
+				}):Play()
+				TweenService:Create(item.Stroke, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+					Color = Color3.fromRGB(38, 40, 46)
+				}):Play()
 				item.Lbl.TextColor3 = Color3.fromRGB(165, 170, 180)
 				item.Lbl.Font = Enum.Font.GothamMedium
 			end
@@ -441,14 +547,14 @@ function MartenLib:Create(opts)
 		end
 	end
 
-	-- Item tab polos (hanya teks, tanpa gambar)
+	-- Tombol Sidebar polos (tanpa gambar) + animasi memantul/njendul saat ditekan
 	function windowObj:CreateTab(name)
 		local cleanName = toTitleCase(name or "Tab")
 		local index = #Buttons + 1
 
 		local btn = Instance.new("TextButton")
 		btn.Name = "TabBtn_" .. tostring(index)
-		btn.Size = UDim2.new(1, 0, 0, 30)
+		btn.Size = UDim2.new(1, 0, 0, 29)
 		btn.BackgroundColor3 = Color3.fromRGB(22, 24, 28)
 		btn.BorderSizePixel = 0
 		btn.Text = ""
@@ -456,7 +562,7 @@ function MartenLib:Create(opts)
 		btn.LayoutOrder = index
 		btn.ZIndex = 6
 		btn.Parent = TabHolder
-		addCorner(btn, 7)
+		addCorner(btn, 10)
 
 		local stroke = addStroke(btn, Color3.fromRGB(38, 40, 46), 1, 0)
 
@@ -473,8 +579,8 @@ function MartenLib:Create(opts)
 
 		local lbl = Instance.new("TextLabel")
 		lbl.Name = "TabLabel"
-		lbl.Size = UDim2.new(1, -22, 1, 0)
-		lbl.Position = UDim2.new(0, 14, 0, 0)
+		lbl.Size = UDim2.new(1, -20, 1, 0)
+		lbl.Position = UDim2.new(0, 13, 0, 0)
 		lbl.BackgroundTransparency = 1
 		lbl.Text = cleanName
 		lbl.TextColor3 = Color3.fromRGB(165, 170, 180)
@@ -497,7 +603,7 @@ function MartenLib:Create(opts)
 		page.ClipsDescendants = true
 		page.Visible = false
 		page.ZIndex = 5
-		page.Parent = PagesContainer
+		page.Paarent = PagesContainer
 		addPadding(page, 2, 8, 2, 6)
 
 		local pLayout = Instance.new("UIListLayout", page)
@@ -514,8 +620,30 @@ function MartenLib:Create(opts)
 		table.insert(Pages, page)
 		PagesByName[string.lower(cleanName)] = page
 
+		-- Animasi njendul / memantul saat tombol sidebar ditekan
+		btn.MouseButton1Down:Connect(function()
+			TweenService:Create(btn, TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+				Size = UDim2.new(1, -4, 0, 27)
+			}):Play()
+		end)
+
+		btn.MouseButton1Up:Connect(function()
+			TweenService:Create(btn, TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+				Size = UDim2.new(1, 0, 0, 29)
+			}):Play()
+		end)
+
+		btn.MouseLeave:Connect(function()
+			TweenService:Create(btn, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+				Size = UDim2.new(1, 0, 0, 29)
+			}):Play()
+		end)
+
 		btn.MouseButton1Click:Connect(function()
 			SelectTab(index)
+			TweenService:Create(btn, TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+				Size = UDim2.new(1, 0, 0, 29)
+			}):Play()
 		end)
 
 		if index == 1 then
@@ -554,7 +682,7 @@ function MartenLib:Create(opts)
 		button.AutoButtonColor = false
 		button.ZIndex = 6
 		button.Parent = targetPage
-		addCorner(button, 7)
+		addCorner(button, 11)
 		addPadding(button, 0, 0, 12, 12)
 
 		local btnStroke = addStroke(button, Color3.fromRGB(48, 50, 56), 1, 0)
@@ -623,7 +751,7 @@ function MartenLib:Create(opts)
 		row.BorderSizePixel = 0
 		row.ZIndex = 6
 		row.Parent = targetPage
-		addCorner(row, 7)
+		addCorner(row, 11)
 
 		local rowStroke = addStroke(row, Color3.fromRGB(48, 50, 56), 1, 0)
 
@@ -711,7 +839,7 @@ function MartenLib:Create(opts)
 		row.BorderSizePixel = 0
 		row.ZIndex = 6
 		row.Parent = targetPage
-		addCorner(row, 7)
+		addCorner(row, 11)
 		addStroke(row, Color3.fromRGB(48, 50, 56), 1, 0)
 
 		local imgLbl = Instance.new("ImageLabel")
@@ -764,7 +892,7 @@ function MartenLib:Create(opts)
 		button.AutoButtonColor = false
 		button.ZIndex = 6
 		button.Parent = targetPage
-		addCorner(button, 7)
+		addCorner(button, 11)
 
 		local btnStroke = addStroke(button, Color3.fromRGB(48, 50, 56), 1, 0)
 
