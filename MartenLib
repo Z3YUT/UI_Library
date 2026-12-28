@@ -603,7 +603,7 @@ function MartenLib:Create(opts)
 		page.ClipsDescendants = true
 		page.Visible = false
 		page.ZIndex = 5
-		page.Paarent = PagesContainer
+		page.Parent = PagesContainer
 		addPadding(page, 2, 8, 2, 6)
 
 		local pLayout = Instance.new("UIListLayout", page)
